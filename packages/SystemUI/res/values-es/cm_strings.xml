@@ -46,6 +46,8 @@
     <string name="accessibility_quick_settings_heads_up_off">Desactivar notificaciones emergentes.</string>
     <string name="accessibility_quick_settings_heads_up_on">Activar notificaciones emergentes.</string>
     <string name="quick_settings_powershare_label">Transferencia de energía inalámbrica</string>
+    <!-- TouchKeypad QS tile -->
+    <string name="quick_settings_touchkeypad_label">Panel táctil del teclado</string>
     <string name="quick_settings_powershare_off_powersave_label">Transferencia de energía inalámbrica apagada\nAhorro de energía</string>
     <string name="quick_settings_powershare_off_low_battery_label">Transferencia de energía inalámbrica apagada\nBatería demasiado baja</string>
     <string name="quick_settings_powershare_enabled_label">Transferencia de energía inalámbrica activada</string>

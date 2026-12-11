@@ -46,6 +46,8 @@
     <string name="accessibility_quick_settings_heads_up_off">Wyskakujące powiadomienia wyłączone.</string>
     <string name="accessibility_quick_settings_heads_up_on">Wyskakujące powiadomienia włączone.</string>
     <string name="quick_settings_powershare_label">Ładowanie bezprzewodowe PowerShare</string>
+    <!-- TouchKeypad QS tile -->
+    <string name="quick_settings_touchkeypad_label">Touchpad klawiatury</string>
     <string name="quick_settings_powershare_off_powersave_label">Wyłączono ładowanie bezprzewodowe PowerShare\nOszczędzanie baterii</string>
     <string name="quick_settings_powershare_off_low_battery_label">Wyłączono ładowanie bezprzewodowe PowerShare\nZbyt niski poziom baterii</string>
     <string name="quick_settings_powershare_enabled_label">Włączono ładowanie bezprzewodowe PowerShare</string>
