@@ -13,10 +13,50 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
+<!-- Keyboard with scroll arrows in all four directions -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
         android:width="24dp" android:height="24dp"
-        android:viewportWidth="24" android:viewportHeight="24">
+        android:viewportWidth="48" android:viewportHeight="48">
+    <!-- Keyboard: rect x=8 y=14 width=32 height=20 rx=3 -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,3a9,9 0 1,0 9,9a9,9 0 0,0 -9,-9zM11,11v6h2v-6h-2zm0,-4v2h2V7h-2z"/>
-    </vector>
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11,14H37A3,3 0 0,1 40,17V31A3,3 0 0,1 37,34H11A3,3 0 0,1 8,31V17A3,3 0 0,1 11,14Z"/>
+    <!-- Keys and space bar -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M13 19.5h2.5 M19.5 19.5h2.5 M26 19.5h2.5 M32.5 19.5h2.5 M13 24h2.5 M19.5 24h2.5 M26 24h2.5 M32.5 24h2.5 M16 28.5h16"/>
+    <!-- Up -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24 14V7m-2.5 2.5L24 7l2.5 2.5"/>
+    <!-- Down -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24 34v7m-2.5-2.5L24 41l2.5-2.5"/>
+    <!-- Left -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8 24H2m2.5-2.5L2 24l2.5 2.5"/>
+    <!-- Right -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M40 24h6m-2.5-2.5L46 24l-2.5 2.5"/>
+</vector>
