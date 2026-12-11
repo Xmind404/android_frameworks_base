@@ -54,6 +54,16 @@ public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinB
     private static final ArrayList<KeyguardPinBasedInputViewController<?>> sAttachedInstances =
             new ArrayList<>();
 
+    /**
+     * Settings.Secure, set in the BlackBerry settings: what keys enter while the PIN layout is
+     * scrambled (LineageSettings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT).
+     */
+    private static final String SETTING_PIN_SCRAMBLE_MODE = "keyboard_pin_scramble_mode";
+    /** The digit printed on the key. */
+    private static final int PIN_SCRAMBLE_MODE_KEY_DIGITS = 0;
+    /** The digit shown at the key's position on the pad. */
+    private static final int PIN_SCRAMBLE_MODE_SCREEN_LAYOUT = 1;
+
     private static final int KEY_NONE = -1;
     private static final int KEY_DELETE = -2;
     private static final int KEY_ENTER = -3;
@@ -145,7 +155,25 @@ public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinB
         if (key == KEY_ENTER) {
             return mView.findViewById(R.id.key_enter);
         }
-        return mView.getButtons()[key];
+        NumPadKey[] buttons = mView.getButtons();
+        if (followScreenLayout()) {
+            // The button at the key's position on the pad, whatever digit it shows
+            return buttons[key];
+        }
+        // The button that shows the digit printed on the key, wherever the scrambled layout
+        // put it. Without scrambling, that's the same button.
+        return buttons[mView.getNumberIndex(key)];
+    }
+
+    /**
+     * Whether keys should enter the digit at their position in the (scrambled) on-screen layout
+     * instead of the digit printed on them. That's only possible once the pad is on screen, the
+     * layout isn't known before: until then keys enter their printed digit.
+     */
+    private boolean followScreenLayout() {
+        return mView.isShown() && Settings.Secure.getInt(getContext().getContentResolver(),
+                SETTING_PIN_SCRAMBLE_MODE, PIN_SCRAMBLE_MODE_KEY_DIGITS)
+                == PIN_SCRAMBLE_MODE_SCREEN_LAYOUT;
     }
 
     private static int detectKeyboardLayout() {
