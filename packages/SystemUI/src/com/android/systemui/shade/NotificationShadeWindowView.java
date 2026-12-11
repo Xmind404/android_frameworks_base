@@ -53,7 +53,7 @@ import android.view.WindowInsetsController;
 import com.android.app.viewcapture.ViewCaptureFactory;
 import com.android.internal.view.FloatingActionMode;
 import com.android.internal.widget.floatingtoolbar.FloatingToolbar;
-import com.android.keyguard.KeyguardPinViewController;
+import com.android.keyguard.KeyguardPinBasedInputViewController;
 import com.android.systemui.scene.ui.view.WindowRootView;
 import com.android.systemui.shade.shared.flag.ShadeWindowGoesAround;
 import com.android.systemui.statusbar.phone.ConfigurationForwarder;
@@ -110,7 +110,8 @@ public class NotificationShadeWindowView extends WindowRootView {
         }
 
         // --- Key2 Keyboard PIN Tweak ---
-        KeyguardPinViewController activePin = KeyguardPinViewController.getActiveInstance(this);
+        KeyguardPinBasedInputViewController<?> activePin =
+                KeyguardPinBasedInputViewController.getActiveInstance(this);
         if (activePin != null && activePin.handleHardwareKeyEvent(event)) {
             return true;
         }

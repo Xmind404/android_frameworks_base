@@ -22,6 +22,8 @@ import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.SystemProperties;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -41,8 +43,153 @@ import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.res.R;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 
+import java.util.ArrayList;
+
 public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinBasedInputView>
         extends KeyguardAbsKeyInputViewController<T> {
+
+    // --- Key2 Keyboard PIN Tweak ---
+    // The KEY2 keyboard has no number row: digits share keys with letters. Map those keys to the
+    // PIN pad of the lock screen PIN and of the SIM PIN and PUK screens.
+    private static final ArrayList<KeyguardPinBasedInputViewController<?>> sAttachedInstances =
+            new ArrayList<>();
+
+    private static final int KEY_NONE = -1;
+    private static final int KEY_DELETE = -2;
+    private static final int KEY_ENTER = -3;
+
+    private static final int LAYOUT_QWERTY = 0;
+    private static final int LAYOUT_QWERTZ = 1;
+    private static final int LAYOUT_AZERTY = 2;
+
+    private final int mKeyboardLayout = detectKeyboardLayout();
+    private final KeyguardUpdateMonitor mUpdateMonitor;
+
+    /**
+     * The PIN based security view (lock screen PIN, SIM PIN or SIM PUK) that should get the keys
+     * typed in the given window, or null if there is none.
+     */
+    public static KeyguardPinBasedInputViewController<?> getActiveInstance(View shadeWindow) {
+        View root = shadeWindow.getRootView();
+
+        // Once the PIN screen is displayed, send keys to its controller.
+        for (int i = sAttachedInstances.size() - 1; i >= 0; i--) {
+            KeyguardPinBasedInputViewController<?> controller = sAttachedInstances.get(i);
+            if (controller.mView.isAttachedToWindow()
+                    && controller.mView.getRootView() == root
+                    && controller.mView.isShown()) {
+                return controller;
+            }
+        }
+
+        // Before swipe-up the bouncer is hidden: use the security view it is going to show,
+        // the displayed child of the security view flipper, the only one that is VISIBLE. When
+        // the SIM is locked, that's the SIM PIN or PUK view and not a cached lock screen PIN one.
+        for (int i = sAttachedInstances.size() - 1; i >= 0; i--) {
+            KeyguardPinBasedInputViewController<?> controller = sAttachedInstances.get(i);
+            if (controller.mView.isAttachedToWindow()
+                    && controller.mView.getRootView() == root
+                    && controller.mView.getVisibility() == View.VISIBLE) {
+                return controller;
+            }
+        }
+
+        // Otherwise continue using any attached hidden PIN view.
+        for (int i = sAttachedInstances.size() - 1; i >= 0; i--) {
+            KeyguardPinBasedInputViewController<?> controller = sAttachedInstances.get(i);
+            if (controller.mView.isAttachedToWindow()
+                    && controller.mView.getRootView() == root) {
+                return controller;
+            }
+        }
+
+        return null;
+    }
+
+    /** Handles mapped physical keyboard keys while the keyguard is visible. */
+    public boolean handleHardwareKeyEvent(KeyEvent event) {
+        if (!mUpdateMonitor.isKeyguardVisible()
+                || Settings.Secure.getInt(
+                        getContext().getContentResolver(), "keyboard_pin_input", 1) != 1) {
+            return false;
+        }
+
+        int key = mapKey2Pin(event.getKeyCode());
+        if (key == KEY_NONE) {
+            return false;
+        }
+
+        View keyView = getKeyView(key);
+        if (keyView == null) {
+            return false;
+        }
+
+        // Consume both halves of a mapped key press, but click only once.
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            return true;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return false;
+        }
+        if (event.getRepeatCount() == 0) {
+            keyView.performClick();
+        }
+        return true;
+    }
+
+    /** The button to click for a digit, KEY_DELETE or KEY_ENTER. */
+    private View getKeyView(int key) {
+        if (key == KEY_DELETE) {
+            return mView.findViewById(R.id.delete_button);
+        }
+        if (key == KEY_ENTER) {
+            return mView.findViewById(R.id.key_enter);
+        }
+        return mView.getButtons()[key];
+    }
+
+    private static int detectKeyboardLayout() {
+        String kl = SystemProperties.get("ro.hwf.keypadlanguage", "qwerty").toLowerCase();
+        if (kl.contains("qwertz")) return LAYOUT_QWERTZ;
+        if (kl.contains("azerty")) return LAYOUT_AZERTY;
+        return LAYOUT_QWERTY; // safe default for qwerty and any unrecognized value
+    }
+
+    /** Maps a physical keyboard key code to a digit, KEY_DELETE, KEY_ENTER or KEY_NONE. */
+    private int mapKey2Pin(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_E: return 2;
+            case KeyEvent.KEYCODE_R: return 3;
+            case KeyEvent.KEYCODE_S: return 4;
+            case KeyEvent.KEYCODE_D: return 5;
+            case KeyEvent.KEYCODE_F: return 6;
+            case KeyEvent.KEYCODE_X: return 8;
+            case KeyEvent.KEYCODE_C: return 9;
+            case KeyEvent.KEYCODE_0: return 0;
+            case KeyEvent.KEYCODE_DEL: return KEY_DELETE;
+            case KeyEvent.KEYCODE_ENTER: return KEY_ENTER;
+        }
+        // W/Y/Z positions vary by keyboard layout — everything else above is constant
+        switch (mKeyboardLayout) {
+            case LAYOUT_QWERTZ:
+                if (keyCode == KeyEvent.KEYCODE_Q) return 0;
+                if (keyCode == KeyEvent.KEYCODE_W) return 1;
+                if (keyCode == KeyEvent.KEYCODE_Y) return 7;
+                break;
+            case LAYOUT_AZERTY:
+                if (keyCode == KeyEvent.KEYCODE_A) return 0;
+                if (keyCode == KeyEvent.KEYCODE_W) return 7;
+                if (keyCode == KeyEvent.KEYCODE_Z) return 1;
+                break;
+            default: // LAYOUT_QWERTY
+                if (keyCode == KeyEvent.KEYCODE_Q) return 0;
+                if (keyCode == KeyEvent.KEYCODE_W) return 1;
+                if (keyCode == KeyEvent.KEYCODE_Z) return 7;
+                break;
+        }
+        return KEY_NONE;
+    }
+    // --- End Key2 Keyboard PIN Tweak ---
 
     private final LiftToActivateListener mLiftToActivateListener;
     private final FalsingCollector mFalsingCollector;
@@ -85,6 +232,7 @@ public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinB
                 messageAreaControllerFactory, latencyTracker, falsingCollector,
                 emergencyButtonController, featureFlags, selectedUserInteractor,
                 bouncerHapticPlayer, userActivityNotifier);
+        mUpdateMonitor = keyguardUpdateMonitor;
         mLiftToActivateListener = liftToActivateListener;
         mFalsingCollector = falsingCollector;
         mKeyguardKeyboardInteractor = keyguardKeyboardInteractor;
@@ -94,6 +242,10 @@ public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinB
     @Override
     protected void onViewAttached() {
         super.onViewAttached();
+        // --- Key2 Keyboard PIN Tweak ---
+        sAttachedInstances.remove(this);
+        sAttachedInstances.add(this);
+        // --- End Key2 Keyboard PIN Tweak ---
 
         boolean showAnimations = !mLockPatternUtils
                 .isPinEnhancedPrivacyEnabled(mSelectedUserInteractor.getSelectedUserId());
@@ -194,6 +346,9 @@ public abstract class KeyguardPinBasedInputViewController<T extends KeyguardPinB
     @Override
     protected void onViewDetached() {
         super.onViewDetached();
+        // --- Key2 Keyboard PIN Tweak ---
+        sAttachedInstances.remove(this);
+        // --- End Key2 Keyboard PIN Tweak ---
 
         for (NumPadKey button : mView.getButtons()) {
             button.setOnTouchListener(null);
