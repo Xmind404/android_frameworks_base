@@ -1356,6 +1356,7 @@ public class Instrumentation {
         Application app = getFactory(context.getPackageName())
                 .instantiateApplication(cl, className);
         app.attach(context);
+        spoofStockAthena();
         return app;
     }
     
@@ -1373,8 +1374,57 @@ public class Instrumentation {
             ClassNotFoundException {
         Application app = (Application)clazz.newInstance();
         app.attach(context);
+        spoofStockAthena();
         return app;
     }
+
+    // --- Play Integrity FIX for BlackBerry KEY2 ---
+    private static final String PIF_TAG = "PIF_Athena";
+    private static final String PIF_PROCESS = "com.google.android.gms.unstable";
+
+    private static void setBuildField(String key, Object value) {
+        try {
+            java.lang.reflect.Field field = Build.class.getDeclaredField(key);
+            field.setAccessible(true);
+            field.set(null, value);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            Log.e(PIF_TAG, "Failed to set Build." + key, e);
+        }
+    }
+
+    private static void setVersionField(String key, Object value) {
+        try {
+            java.lang.reflect.Field field = Build.VERSION.class.getDeclaredField(key);
+            field.setAccessible(true);
+            field.set(null, value);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            Log.e(PIF_TAG, "Failed to set Build.VERSION." + key, e);
+        }
+    }
+
+    /**
+     * Makes the Play Integrity (DroidGuard) process see the stock BlackBerry KEY2 firmware
+     * (bbf100dsglobal, ACQ160, Android 8.1) instead of this build. Only that process is touched.
+     */
+    private static void spoofStockAthena() {
+        if (!PIF_PROCESS.equals(ActivityThread.currentProcessName())) {
+            return;
+        }
+        setBuildField("BRAND", "blackberry");
+        setBuildField("MANUFACTURER", "BlackBerry");
+        setBuildField("MODEL", "BBF100-6");
+        setBuildField("PRODUCT", "bbf100dsglobal");
+        setBuildField("DEVICE", "bbf100");
+        setBuildField("ID", "OPM1.171019.026");
+        setBuildField("FINGERPRINT",
+                "blackberry/bbf100dsglobal/bbf100:8.1.0/OPM1.171019.026/ACQ160:user/release-keys");
+        setBuildField("TYPE", "user");
+        setBuildField("TAGS", "release-keys");
+        setVersionField("SECURITY_PATCH", "2020-05-01");
+        // Consistent with the 8.1 fingerprint, the device first shipped with API 27
+        setVersionField("DEVICE_INITIAL_SDK_INT", 27);
+    }
+    // --- End Play Integrity FIX ---
 
     /**
      * Perform calling of the application's {@link Application#onCreate}
