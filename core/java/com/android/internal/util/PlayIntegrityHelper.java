@@ -17,7 +17,7 @@
 package com.android.internal.util;
 
 import android.app.ActivityThread;
-import android.app.Application;
+import android.content.Context;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
@@ -58,15 +58,15 @@ public final class PlayIntegrityHelper {
     private PlayIntegrityHelper() {
     }
 
-    /** Called for every process once its application is attached, before it's created. */
-    public static void onNewApplication(Application app) {
+    /** Called for every process before any code of its application runs. */
+    public static void onNewApplication(Context context) {
         final boolean isDroidGuard =
                 PROCESS_DROIDGUARD.equals(ActivityThread.currentProcessName());
-        if (!isDroidGuard && !PACKAGE_PLAY_STORE.equals(app.getPackageName())) {
+        if (!isDroidGuard && !PACKAGE_PLAY_STORE.equals(context.getPackageName())) {
             return;
         }
 
-        final boolean isLegacy = getMode(app) == MODE_LEGACY;
+        final boolean isLegacy = getMode(context) == MODE_LEGACY;
         if (isDroidGuard) {
             spoofStockFirmware();
             sAttestationBlocked = isLegacy;
@@ -80,9 +80,9 @@ public final class PlayIntegrityHelper {
         return sAttestationBlocked;
     }
 
-    private static int getMode(Application app) {
+    private static int getMode(Context context) {
         try {
-            return Settings.Global.getInt(app.getContentResolver(), MODE_SETTING,
+            return Settings.Global.getInt(context.getContentResolver(), MODE_SETTING,
                     MODE_ATTESTATION);
         } catch (RuntimeException e) {
             Log.e(TAG, "Failed to read " + MODE_SETTING, e);
@@ -97,10 +97,15 @@ public final class PlayIntegrityHelper {
         setField(Build.class, "PRODUCT", "bbf100dsglobal");
         setField(Build.class, "DEVICE", "bbf100");
         setField(Build.class, "ID", "OPM1.171019.026");
+        setField(Build.class, "DISPLAY", "OPM1.171019.026");
         setField(Build.class, "FINGERPRINT",
                 "blackberry/bbf100dsglobal/bbf100:8.1.0/OPM1.171019.026/ACQ160:user/release-keys");
         setField(Build.class, "TYPE", "user");
         setField(Build.class, "TAGS", "release-keys");
+        setField(Build.VERSION.class, "RELEASE", "8.1.0");
+        setField(Build.VERSION.class, "RELEASE_OR_CODENAME", "8.1.0");
+        setField(Build.VERSION.class, "RELEASE_OR_PREVIEW_DISPLAY", "8.1.0");
+        setField(Build.VERSION.class, "INCREMENTAL", "ACQ160");
         setField(Build.VERSION.class, "SECURITY_PATCH", "2020-05-01");
         // Consistent with the 8.1 fingerprint, the device first shipped with API 27
         setField(Build.VERSION.class, "DEVICE_INITIAL_SDK_INT", 27);

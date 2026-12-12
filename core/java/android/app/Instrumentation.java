@@ -1354,10 +1354,10 @@ public class Instrumentation {
     public Application newApplication(ClassLoader cl, String className, Context context)
             throws InstantiationException, IllegalAccessException, 
             ClassNotFoundException {
+        PlayIntegrityHelper.onNewApplication(context);
         Application app = getFactory(context.getPackageName())
                 .instantiateApplication(cl, className);
         app.attach(context);
-        PlayIntegrityHelper.onNewApplication(app);
         return app;
     }
     
@@ -1373,9 +1373,9 @@ public class Instrumentation {
     static public Application newApplication(Class<?> clazz, Context context)
             throws InstantiationException, IllegalAccessException, 
             ClassNotFoundException {
+        PlayIntegrityHelper.onNewApplication(context);
         Application app = (Application)clazz.newInstance();
         app.attach(context);
-        PlayIntegrityHelper.onNewApplication(app);
         return app;
     }
 
