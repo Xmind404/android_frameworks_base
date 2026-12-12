@@ -126,16 +126,12 @@ public class PackagePartitions {
      */
     @NonNull
     private static String getFingerprint() {
-        final String[] digestProperties = new String[SYSTEM_PARTITIONS.size() + 2];
+        final String[] digestProperties = new String[SYSTEM_PARTITIONS.size() + 1];
         for (int i = 0; i < SYSTEM_PARTITIONS.size(); i++) {
             final String partitionName = SYSTEM_PARTITIONS.get(i).getName();
             digestProperties[i] = "ro." + partitionName + ".build.fingerprint";
         }
         digestProperties[SYSTEM_PARTITIONS.size()] = "ro.build.version.incremental";
-        // The fingerprints are overridden with the stock firmware's (PRODUCT_BUILD_PROP_OVERRIDES)
-        // and the incremental is a constant "eng.<user>" without BUILD_NUMBER, so neither changes
-        // between builds. The build time does, so every update is detected as one.
-        digestProperties[SYSTEM_PARTITIONS.size() + 1] = "ro.build.date.utc";
         return SystemProperties.digestOf(digestProperties);
     }
 
