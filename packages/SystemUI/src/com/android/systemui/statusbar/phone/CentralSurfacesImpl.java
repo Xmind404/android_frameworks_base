@@ -505,6 +505,11 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
 
     private final DelayableExecutor mMainExecutor;
 
+    /** Longest time the screen is kept black while a fingerprint unlocks from screen off. */
+    private static final long UNLOCK_BLACK_TIMEOUT_MS = 1000;
+    private Runnable mCancelUnlockBlackTimeout;
+    private boolean mUnlockBlackTimedOut;
+
     private int mInteractingWindows;
 
     private final ViewMediatorCallback mKeyguardViewMediatorCallback;
@@ -2869,6 +2874,8 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                     mDozeServiceHost.executePendingScreenOffCallback();
                 }
             });
+        } else if (shouldKeepBlackWhileUnlocking(unlocking)) {
+            // Stay in the AOD state, whose front scrim is opaque, until the keyguard is hidden
         } else if (mDozing && !unlocking) {
             mScrimController.legacyTransitionTo(ScrimState.AOD);
             // This will cancel the keyguardFadingAway animation if it is running. We need to do
@@ -2892,6 +2899,43 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
 
         Trace.endSection();
     }
+
+    /**
+     * Whether to keep the screen black while a fingerprint unlocks the device from screen off.
+     *
+     * The keyguard is still there until window manager is ready to show what's behind it. If the
+     * front scrim went away right when the fingerprint is recognized, the ambient display and then
+     * the lockscreen would flash in between.
+     */
+    private boolean shouldKeepBlackWhileUnlocking(boolean unlocking) {
+        // With always-on display the contents are already visible, there's nothing to hide
+        final boolean keepBlack = unlocking
+                && mBiometricUnlockController.getMode()
+                        == BiometricUnlockController.MODE_WAKE_AND_UNLOCK
+                && mScrimController.getState() == ScrimState.AOD
+                && !mDozeParameters.getAlwaysOn();
+        if (!keepBlack) {
+            if (mCancelUnlockBlackTimeout != null) {
+                mCancelUnlockBlackTimeout.run();
+                mCancelUnlockBlackTimeout = null;
+            }
+            mUnlockBlackTimedOut = false;
+            return false;
+        }
+        if (mUnlockBlackTimedOut) {
+            return false;
+        }
+        if (mCancelUnlockBlackTimeout == null) {
+            // Never leave the user with a black screen if the keyguard isn't hidden
+            mCancelUnlockBlackTimeout = mMainExecutor.executeDelayed(() -> {
+                mCancelUnlockBlackTimeout = null;
+                mUnlockBlackTimedOut = true;
+                updateScrimController();
+            }, UNLOCK_BLACK_TIMEOUT_MS);
+        }
+        return true;
+    }
+
     @Override
     public boolean shouldIgnoreTouch() {
         return (mStatusBarStateController.isDozing()
