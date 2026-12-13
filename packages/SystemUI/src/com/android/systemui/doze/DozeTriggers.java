@@ -76,6 +76,9 @@ public class DozeTriggers implements DozeMachine.Part {
     /** adb shell am broadcast -a com.android.systemui.doze.pulse com.android.systemui */
     private static final String PULSE_ACTION = "com.android.systemui.doze.pulse";
 
+    /** Set by senders which already made sure that the proximity sensor isn't covered. */
+    private static final String EXTRA_PROXIMITY_CHECKED = "proximity_checked";
+
     /**
      * Last value sent by the wake-display sensor.
      * Assuming that the screen should start on.
@@ -654,7 +657,8 @@ public class DozeTriggers implements DozeMachine.Part {
         public void onReceive(Context context, Intent intent) {
             if (PULSE_ACTION.equals(intent.getAction())) {
                 if (DozeMachine.DEBUG) Log.d(TAG, "Received pulse intent");
-                requestPulse(DozeLog.PULSE_REASON_INTENT, false, /* performedProxCheck */
+                requestPulse(DozeLog.PULSE_REASON_INTENT,
+                        intent.getBooleanExtra(EXTRA_PROXIMITY_CHECKED, false),
                         null /* onPulseSuppressedListener */);
             }
         }
