@@ -48,7 +48,6 @@ import android.system.keystore2.ResponseCode;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.PlayIntegrityHelper;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -179,11 +178,6 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
 
     @Override
     public Certificate[] engineGetCertificateChain(String alias) {
-        // Play Integrity FIX: DroidGuard can be kept from using the key attestation
-        if (PlayIntegrityHelper.isAttestationBlocked()) {
-            throw new UnsupportedOperationException();
-        }
-
         KeyEntryResponse response = getKeyMetadata(alias);
 
         if (response == null || response.metadata.certificate == null) {
